@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "trashpoints",
-    "slug": "trashpoints",
+    "name": "Trashpoints",
+    "slug": "Trashpoints",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -26,13 +26,13 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "extra": {
-      "eas": {
-        "projectId": "fdf1d5c7-3936-400c-9c3c-ca12794b907a"
-      }
-    },
     "plugins": [
       "expo-font"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "2e99e7ea-c09f-4436-94fc-321c736cb413"
+      }
+    }
   }
 }
