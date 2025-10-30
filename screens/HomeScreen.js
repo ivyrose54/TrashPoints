@@ -1,21 +1,12 @@
-// HomeScreen.js
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, FlatList } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { supabase } from '../utils/supabase';
 
 export default function HomeScreen() {
   const [username, setUsername] = useState('');
   const [points, setPoints] = useState(null);
-
-  // 🔹 Separate bin states
   const [plasticBin, setPlasticBin] = useState('active');
   const [cansBin, setCansBin] = useState('active');
-
-  const pointsLog = [ // sample log (later kuhaon nato gikan sa supabase)
-    { id: '1', item: 'Plastic', points: 5 },
-    { id: '2', item: 'Plastic', points: 5 },
-    { id: '3', item: 'Can', points: 10 },
-  ];
 
   useEffect(() => {
     let intervalId;
@@ -23,24 +14,18 @@ export default function HomeScreen() {
     const fetchData = async () => {
       // 🔹 Get logged-in user
       const { data: userData, error: userError } = await supabase.auth.getUser();
-      if (userError || !userData?.user) {
-        console.log('Error fetching user:', userError?.message);
-        return;
-      }
+      if (userError || !userData?.user) return;
 
       const userId = userData.user.id;
 
       // 🔹 Get user profile
-const { data: profileData, error: profileError } = await supabase
-  .from('profiles')
-  .select('full_name, org_code')
-  .eq('id', userId)
-  .single();
+      const { data: profileData, error: profileError } = await supabase
+        .from('profiles')
+        .select('full_name, org_code')
+        .eq('id', userId)
+        .single();
 
-if (profileError) {
-  console.log('Error fetching profile:', profileError.message);
-  return;
-}
+      if (profileError) return;
 
       setUsername(profileData.full_name);
 
@@ -51,13 +36,11 @@ if (profileError) {
         .eq('user_id', profileData.org_code)
         .single();
 
-      if (pointsError) {
-        console.log('Error fetching points:', pointsError.message);
-      } else {
+      if (!pointsError) {
         setPoints(userPointsData?.points || 0);
       }
 
-      // 🔹 Fetch Plastic Bin status (latest record only)
+      // 🔹 Fetch Plastic Bin status
       const { data: plasticData, error: plasticError } = await supabase
         .from('plastic_bin_status')
         .select('status')
@@ -69,7 +52,7 @@ if (profileError) {
         setPlasticBin(plasticData.status);
       }
 
-      // 🔹 Fetch Can Bin status (latest record only)
+      // 🔹 Fetch Can Bin status
       const { data: canData, error: canError } = await supabase
         .from('can_bin_status')
         .select('status')
@@ -104,21 +87,8 @@ if (profileError) {
         )}
       </View>
 
-      {/* Points Log */}
-      <Text style={styles.logHeader}>POINTS LOG</Text>
-      <FlatList
-        data={pointsLog}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <View style={styles.logItem}>
-            <Text style={styles.logText}>{item.item}</Text>
-            <Text style={styles.logPoints}>+ {item.points} POINTS</Text>
-          </View>
-        )}
-      />
-
       {/* Plastic Bin */}
-      <Text style={styles.binHeader}>Plastic Bin</Text>
+      <Text style={[styles.binHeader, { marginTop: 120 }]}>Plastic Bin</Text>
       <View
         style={[
           styles.binCard,
@@ -186,31 +156,11 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#444',
   },
-  logHeader: {
-    color: 'white',
-    fontSize: 18,
-    marginBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: 'gray',
-  },
-  logItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 8,
-  },
-  logText: {
-    color: 'white',
-    fontSize: 16,
-  },
-  logPoints: {
-    color: 'yellow',
-    fontSize: 16,
-  },
   binHeader: {
     color: 'white',
     fontSize: 18,
     fontWeight: 'bold',
-    marginTop: 20,
+    marginTop: 25,
     marginBottom: 8,
   },
   binCard: {

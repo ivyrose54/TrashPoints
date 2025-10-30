@@ -1,9 +1,18 @@
-// screens/RewardsScreen.js
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, Image, TouchableOpacity, Dimensions } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  Image,
+  TouchableOpacity,
+  Dimensions,
+  Platform,
+} from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { supabase } from '../utils/supabase';
 
+// Reward data
 const rewards = [
   { id: '1', image: require('../assets/rice.jpg'), name: '1 kilogram Rice', pointsRequired: 250, description: 'A basic food for every home. Redeem this 1 kilogram of rice to help with your daily meals.' },
   { id: '2', image: require('../assets/noodles.jpg'), name: '1 pack Noodles', pointsRequired: 50, description: 'Quick and tasty noodles. Perfect for a fast and easy meal anytime.' },
@@ -17,8 +26,11 @@ const rewards = [
   { id: '10', image: require('../assets/axion.jpg'), name: 'Axion Dishwashing Paste', pointsRequired: 200, description: 'Clean dishes fast and easy. Axion removes grease and leaves them shining.' },
 ];
 
+// Responsive sizing
 const screenWidth = Dimensions.get('window').width;
-const itemSize = screenWidth / 2 - 30;
+const numColumns = 2;
+const spacing = 16;
+const itemSize = (screenWidth - spacing * (numColumns + 1)) / numColumns;
 
 export default function RewardsScreen() {
   const navigation = useNavigation();
@@ -32,16 +44,28 @@ export default function RewardsScreen() {
     const uid = userData.user.id;
     setUserId(uid);
 
-    const { data: profile } = await supabase.from('profiles').select('org_code').eq('id', uid).single();
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('org_code')
+      .eq('id', uid)
+      .single();
+
     if (!profile) return;
 
     setOrgCode(profile.org_code);
 
-    const { data: userPoints } = await supabase.from('users').select('points').eq('user_id', profile.org_code).single();
-    setPoints(userPoints.points);
+    const { data: userPoints } = await supabase
+      .from('users')
+      .select('points')
+      .eq('user_id', profile.org_code)
+      .single();
+
+    if (userPoints) setPoints(userPoints.points);
   };
 
-  useEffect(() => { fetchUserPoints(); }, []);
+  useEffect(() => {
+    fetchUserPoints();
+  }, []);
 
   const renderItem = ({ item }) => (
     <View style={styles.itemContainer}>
@@ -54,7 +78,7 @@ export default function RewardsScreen() {
             userPoints: points,
             userId,
             orgCode,
-            onRedeemSuccess: (newPoints) => setPoints(newPoints) // ✅ update instantly
+            onRedeemSuccess: (newPoints) => setPoints(newPoints),
           })
         }
       >
@@ -68,23 +92,63 @@ export default function RewardsScreen() {
       <Text style={styles.pointsText}>
         {points !== null ? `${points.toLocaleString()} PTS` : 'Loading...'}
       </Text>
+
       <FlatList
         data={rewards}
         renderItem={renderItem}
         keyExtractor={(item) => item.id}
         numColumns={2}
         contentContainerStyle={styles.list}
+        columnWrapperStyle={{ justifyContent: 'space-between' }}
       />
     </View>
   );
 }
 
+// 💡 Responsive Android-optimized styles
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#1C5A37', paddingTop: 60, paddingHorizontal: 20 },
-  pointsText: { color: 'white', fontSize: 30, fontWeight: 'bold', marginBottom: 15 },
-  list: { paddingBottom: 20 },
-  itemContainer: { backgroundColor: '#4D8967', borderRadius: 10, margin: 10, alignItems: 'center', width: 170, height: 170 },
-  image: { width: '100%', height: itemSize - 55, resizeMode: 'cover' },
-  redeemButton: { backgroundColor: 'white', paddingVertical: 6, paddingHorizontal: 20, borderRadius: 20, marginBottom: 10 },
-  redeemText: { color: '#4D8967', fontWeight: 'bold', fontSize: 12 },
+  container: {
+    flex: 1,
+    backgroundColor: '#1C5A37',
+    paddingTop: 60,
+    paddingHorizontal: 15,
+  },
+  pointsText: {
+    color: 'white',
+    fontSize: 28,
+    fontWeight: 'bold',
+    marginBottom: 15,
+    textAlign: 'center',
+  },
+  list: {
+    paddingBottom: 20,
+  },
+  itemContainer: {
+    backgroundColor: '#4D8967',
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    margin: spacing / 2,
+    width: itemSize,
+    height: itemSize,
+    overflow: 'hidden',
+    elevation: Platform.OS === 'android' ? 4 : 0, // ✅ Android shadow
+  },
+  image: {
+    width: '100%',
+    height: '75%',
+    resizeMode: 'cover',
+  },
+  redeemButton: {
+    backgroundColor: 'white',
+    paddingVertical: 6,
+    paddingHorizontal: 20,
+    borderRadius: 20,
+    marginBottom: 8,
+  },
+  redeemText: {
+    color: '#4D8967',
+    fontWeight: 'bold',
+    fontSize: 12,
+  },
 });

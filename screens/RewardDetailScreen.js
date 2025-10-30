@@ -1,5 +1,4 @@
-// screens/RewardDetailScreen.js
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -14,36 +13,79 @@ import { supabase } from "../utils/supabase";
 export default function RewardDetailScreen({ route, navigation }) {
   const { reward } = route.params;
 
-  // cost detection (handles reward.pointsRequired OR reward.points)
-  const cost = reward?.pointsRequired ?? reward?.points ?? reward?.points_spent ?? 0;
-  const progress = 0; // you can calculate this if you fetch points locally
+  const [progress, setProgress] = useState(0);
+  const [currentPoints, setCurrentPoints] = useState(0);
+  const cost =
+    reward?.pointsRequired ??
+    reward?.points ??
+    reward?.points_spent ??
+    0;
 
+  // 🔸 Fetch user points on mount
+  useEffect(() => {
+    const fetchPoints = async () => {
+      try {
+        const { data: authData, error: authError } = await supabase.auth.getUser();
+        if (authError || !authData?.user) {
+          console.error("Auth error:", authError);
+          return;
+        }
+
+        const authUserId = authData.user.id;
+
+        // Get org_code (used as user_id reference)
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("org_code")
+          .eq("id", authUserId)
+          .maybeSingle();
+
+        const usersUserId = profile?.org_code ?? authUserId;
+
+        // Fetch user's current points
+        const { data: userRow, error: userFetchError } = await supabase
+          .from("users")
+          .select("points")
+          .eq("user_id", usersUserId)
+          .maybeSingle();
+
+        if (userFetchError) {
+          console.error("Failed to fetch user row:", userFetchError);
+          return;
+        }
+
+        if (userRow?.points != null && cost > 0) {
+          const ratio = Math.min(userRow.points / cost, 1); // cap at 100%
+          setCurrentPoints(userRow.points);
+          setProgress(ratio);
+        }
+      } catch (error) {
+        console.error("Progress bar fetch error:", error);
+      }
+    };
+
+    fetchPoints();
+  }, [cost]);
+
+  // 🔸 Handle reward redemption
   const handleRedeem = async () => {
     try {
-      // 1) get current auth user
-      const {
-        data: authData,
-        error: authError
-      } = await supabase.auth.getUser();
+      const { data: authData, error: authError } = await supabase.auth.getUser();
 
       if (authError || !authData?.user) {
-        console.error("Auth error:", authError);
         Alert.alert("Error", "Could not get authenticated user.");
         return;
       }
       const authUserId = authData.user.id;
 
-      // 2) resolve the users.user_id value used in your users table
-      //    first try profiles.org_code (common in your app), otherwise fallback to auth id
-      const { data: profile, error: profileError } = await supabase
+      const { data: profile } = await supabase
         .from("profiles")
         .select("org_code")
         .eq("id", authUserId)
-        .maybeSingle(); // maybeSingle so it doesn't throw if no row
+        .maybeSingle();
 
-      const usersUserId = profile?.org_code ?? authUserId; // this should match users.user_id column
+      const usersUserId = profile?.org_code ?? authUserId;
 
-      // 3) fetch the user's current points from users table (use user_id column)
       const { data: userRow, error: userFetchError } = await supabase
         .from("users")
         .select("points")
@@ -51,7 +93,6 @@ export default function RewardDetailScreen({ route, navigation }) {
         .maybeSingle();
 
       if (userFetchError) {
-        console.error("Failed to fetch user row:", userFetchError);
         Alert.alert("Error", "Failed to fetch user data.");
         return;
       }
@@ -66,8 +107,7 @@ export default function RewardDetailScreen({ route, navigation }) {
         return;
       }
 
-
-      // 5) Insert into redemptions
+      // Insert into redemptions
       const insertPayload = {
         user_id: usersUserId,
         reward_id: reward?.id ?? null,
@@ -83,23 +123,10 @@ export default function RewardDetailScreen({ route, navigation }) {
         .select();
 
       if (insertError) {
-        console.error("Redemption insert error:", insertError);
-
-        // rollback: return points to user (best-effort)
-        const { error: rollbackError } = await supabase
-          .from("users")
-          .update({ points: currentPoints })
-          .eq("user_id", usersUserId);
-
-        if (rollbackError) {
-          console.error("Rollback failed:", rollbackError);
-        }
-
-        Alert.alert("Error", insertError.message || "Failed to create redemption. Points restored.");
+        Alert.alert("Error", insertError.message || "Failed to create redemption.");
         return;
       }
 
-      console.log("Redemption created:", insertData);
       Alert.alert("Success", `You redeemed ${insertPayload.reward_name}. Waiting for approval.`);
       navigation.goBack();
     } catch (err) {
@@ -114,24 +141,32 @@ export default function RewardDetailScreen({ route, navigation }) {
         <Text style={{ fontSize: 24, fontWeight: "900", color: "black" }}>{"←"}</Text>
       </TouchableOpacity>
 
-      {/* replace with real image handling */}
       <Image source={reward.image} style={styles.image} />
 
       <View style={styles.detailContainer}>
         <Text style={styles.title}>{reward.name}</Text>
 
+        {/* 🔸 Progress Bar */}
         <View style={styles.progressBackground}>
           <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
         </View>
 
         <Text style={styles.pointText}>
-          Cost: {cost} points
+          {currentPoints} / {cost} points ({Math.round(progress * 100)}%)
         </Text>
+
+        {progress >= 1 && (
+          <Text style={styles.readyText}>✅ Ready to redeem!</Text>
+        )}
 
         <Text style={styles.sectionTitle}>Reward Detail</Text>
         <Text style={styles.description}>{reward.description}</Text>
 
-        <TouchableOpacity style={styles.redeemNowBtn} onPress={handleRedeem}>
+        <TouchableOpacity
+          style={[styles.redeemNowBtn, { opacity: progress >= 1 ? 1 : 0.5 }]}
+          disabled={progress < 1}
+          onPress={handleRedeem}
+        >
           <Text style={styles.redeemNowText}>REDEEM NOW</Text>
         </TouchableOpacity>
       </View>
@@ -145,11 +180,45 @@ const styles = StyleSheet.create({
   image: { width: "100%", height: 180, resizeMode: "cover" },
   detailContainer: { padding: 20, backgroundColor: "#265C3A", flex: 1 },
   title: { color: "white", fontSize: 18, fontWeight: "bold", marginBottom: 8 },
-  progressBackground: { height: 4, backgroundColor: "#ccc", borderRadius: 2, marginBottom: 4 },
-  progressFill: { height: 4, backgroundColor: "yellow", borderRadius: 2 },
-  pointText: { color: "white", marginBottom: 12, fontWeight: "bold" },
-  sectionTitle: { color: "white", fontWeight: "bold", fontSize: 14, marginBottom: 4 },
-  description: { color: "white", fontSize: 13, lineHeight: 20, marginBottom: 30 },
-  redeemNowBtn: { backgroundColor: "white", borderRadius: 30, paddingVertical: 12, alignItems: "center" },
+  progressBackground: {
+    height: 4,
+    backgroundColor: "#444",
+    borderRadius: 2,
+    marginBottom: 6,
+  },
+  progressFill: {
+    height: 4,
+    backgroundColor: "yellow",
+    borderRadius: 2,
+  },
+  pointText: {
+    color: "white",
+    marginBottom: 8,
+    fontWeight: "bold",
+    fontSize: 13,
+  },
+  readyText: {
+    color: "#FFD700",
+    fontWeight: "bold",
+    marginBottom: 10,
+  },
+  sectionTitle: {
+    color: "white",
+    fontWeight: "bold",
+    fontSize: 14,
+    marginBottom: 4,
+  },
+  description: {
+    color: "white",
+    fontSize: 13,
+    lineHeight: 20,
+    marginBottom: 30,
+  },
+  redeemNowBtn: {
+    backgroundColor: "white",
+    borderRadius: 30,
+    paddingVertical: 12,
+    alignItems: "center",
+  },
   redeemNowText: { color: "#265C3A", fontWeight: "bold", fontSize: 14 },
 });

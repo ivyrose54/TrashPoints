@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
   },
   settingsIcon: {
     position: 'absolute',
-    top: 10,
+    top: 30,
     right: 15,
     zIndex: 10,
   },
