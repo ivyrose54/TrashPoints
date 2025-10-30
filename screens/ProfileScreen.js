@@ -101,8 +101,9 @@ export default function ProfileScreen({ navigation }) {
         </TouchableOpacity>
 
         <Image source={avatar} style={styles.avatar} />
-        <Text style={styles.name}>{name}</Text>
-        <Text style={styles.userIdText}>ID: {userOrgCode}</Text> {/* Display user ID */}
+        <Text style={styles.name}>{name ?? 'Loading...'}</Text>
+        <Text style={styles.userIdText}>ID: {userOrgCode ?? 'N/A'}</Text>
+
       </View>
 
       {/* 🔹 Points Section */}
