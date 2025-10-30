@@ -13,6 +13,7 @@ import { supabase } from '../utils/supabase';
 
 export default function ProfileScreen({ navigation }) {
   const [name, setName] = useState('Loading...');
+  const [userOrgCode, setUserOrgCode] = useState(''); // Added state for user ID
   const [points, setPoints] = useState(0);
   const [avatar] = useState(require('../assets/sample-profile.png')); // default avatar
   const [redeemHistory, setRedeemHistory] = useState([]);
@@ -42,6 +43,7 @@ export default function ProfileScreen({ navigation }) {
       console.log('Error fetching profile:', profileError.message);
     } else if (profileData) {
       setName(profileData.full_name || 'No Name');
+      setUserOrgCode(profileData.org_code || ''); // Set user ID
     }
 
     // 🔹 Fetch points from users table (based on org_code)
@@ -100,6 +102,7 @@ export default function ProfileScreen({ navigation }) {
 
         <Image source={avatar} style={styles.avatar} />
         <Text style={styles.name}>{name}</Text>
+        <Text style={styles.userIdText}>ID: {userOrgCode}</Text> {/* Display user ID */}
       </View>
 
       {/* 🔹 Points Section */}
@@ -174,6 +177,11 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 16,
     fontWeight: 'bold',
+  },
+  userIdText: { // New style for user ID
+    color: 'white',
+    fontSize: 14,
+    marginTop: 4,
   },
   infoSection: {
     alignItems: 'center',
