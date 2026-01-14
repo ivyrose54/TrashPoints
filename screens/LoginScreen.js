@@ -7,11 +7,15 @@ import {
   TouchableOpacity,
   Image,
   Alert,
+  KeyboardAvoidingView,
+  ScrollView,
+  Platform,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../utils/supabase';
 import { CommonActions } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState('');
@@ -33,31 +37,34 @@ export default function LoginScreen({ navigation }) {
   }, []);
 
   const handleLogin = async () => {
-  console.log('handleLogin called');
-  if (!email || !password) {
-    Alert.alert('Missing Fields', 'Please enter email and password.');
-    return;
-  }
-
-  const { error, data } = await supabase.auth.signInWithPassword({ email, password });
-
-  if (error) {
-    Alert.alert('Login Failed', error.message);
-    console.log('Login error:', error.message);
-  } else {
-    console.log('Login success:', data);
-    if (rememberMe) {
-      await AsyncStorage.setItem('rememberedEmail', email);
-      await AsyncStorage.setItem('rememberedPassword', password);
-    } else {
-      await AsyncStorage.removeItem('rememberedEmail');
-      await AsyncStorage.removeItem('rememberedPassword');
+    console.log('handleLogin called');
+    if (!email || !password) {
+      Alert.alert('Missing Fields', 'Please enter email and password.');
+      return;
     }
-    navigation.navigate('Main');
 
-  }
-};
+    const { error, data } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
 
+    if (error) {
+      Alert.alert('Login Failed', error.message);
+      console.log('Login error:', error.message);
+    } else {
+      console.log('Login success:', data);
+
+      if (rememberMe) {
+        await AsyncStorage.setItem('rememberedEmail', email);
+        await AsyncStorage.setItem('rememberedPassword', password);
+      } else {
+        await AsyncStorage.removeItem('rememberedEmail');
+        await AsyncStorage.removeItem('rememberedPassword');
+      }
+
+      navigation.navigate('Main');
+    }
+  };
 
   const handleForgotPassword = async () => {
     if (!email) {
@@ -74,78 +81,98 @@ export default function LoginScreen({ navigation }) {
   };
 
   return (
-    <View style={styles.container}>
-      <Image source={require('../assets/logo.png')} style={styles.logo} />
+  <SafeAreaView style={{ flex: 1, backgroundColor: '#fff' }}>
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: '#fff' }}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
+      <ScrollView
+        style={{ flex: 1, backgroundColor: '#fff' }}
+        contentContainerStyle={{
+          flexGrow: 1,
+          justifyContent: 'center',
+          alignItems: 'center',
+          paddingBottom: 40,
+        }}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.container}>
+          <Image source={require('../assets/logo.png')} style={styles.logo} />
 
-      <TextInput
-        placeholder="Enter Email Address"
-        style={styles.input}
-        value={email}
-        onChangeText={setEmail}
-        keyboardType="email-address"
-        autoCapitalize="none"
-      />
-      <View style={styles.passwordContainer}>
-        <TextInput
-          placeholder="Enter Password"
-          style={styles.passwordInput}
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry={!showPassword}
-        />
-        <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-          <Ionicons name={showPassword ? 'eye-off' : 'eye'} size={20} color="#888" />
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.optionsRow}>
-        <TouchableOpacity
-          style={styles.checkboxContainer}
-          onPress={() => setRememberMe(!rememberMe)}
-        >
-          <Ionicons
-            name={rememberMe ? 'checkbox' : 'square-outline'}
-            size={16}
-            color="#215732"
+          <TextInput
+            placeholder="Enter Email Address"
+            style={styles.input}
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
           />
-          <Text style={styles.optionText}>Remember me</Text>
-        </TouchableOpacity>
 
-        <TouchableOpacity onPress={handleForgotPassword}>
-          <Text style={styles.optionText}>Forgot Password?</Text>
-        </TouchableOpacity>
-      </View>
+          <View style={styles.passwordContainer}>
+            <TextInput
+              placeholder="Enter Password"
+              style={styles.passwordInput}
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry={!showPassword}
+            />
+            <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+              <Ionicons
+                name={showPassword ? 'eye-off' : 'eye'}
+                size={20}
+                color="#888"
+              />
+            </TouchableOpacity>
+          </View>
 
-      <TouchableOpacity style={styles.loginButton} onPress={handleLogin}>
-        <Text style={styles.loginText}>Login</Text>
-      </TouchableOpacity>
+          <View style={styles.optionsRow}>
+            <TouchableOpacity
+              style={styles.checkboxContainer}
+              onPress={() => setRememberMe(!rememberMe)}
+            >
+              <Ionicons
+                name={rememberMe ? 'checkbox' : 'square-outline'}
+                size={16}
+                color="#215732"
+              />
+              <Text style={styles.optionText}>Remember me</Text>
+            </TouchableOpacity>
 
-      <TouchableOpacity
-        style={styles.registerButton}
-        onPress={() => navigation.navigate('Register')}
-      >
-        <Text style={styles.registerText}>Register</Text>
-      </TouchableOpacity>
+            <TouchableOpacity onPress={handleForgotPassword}>
+              <Text style={styles.optionText}>Forgot Password?</Text>
+            </TouchableOpacity>
+          </View>
 
-      <TouchableOpacity
-        style={{ marginTop: 20 }}
-        onPress={() => navigation.navigate('PartnerLogin')}
-      >
-        <Text style={styles.partnerText}>Login As Partner</Text>
-      </TouchableOpacity>
-    </View>
+          <TouchableOpacity style={styles.loginButton} onPress={handleLogin}>
+            <Text style={styles.loginText}>Login</Text>
+          </TouchableOpacity>
 
-    
+          <TouchableOpacity
+            style={styles.registerButton}
+            onPress={() => navigation.navigate('Register')}
+          >
+            <Text style={styles.registerText}>Register</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={{ marginTop: 20 }}
+            onPress={() => navigation.navigate('PartnerLogin')}
+          >
+            <Text style={styles.partnerText}>Login As Partner</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    width: '100%',
+    alignItems: 'center',
     backgroundColor: '#fff',
     padding: 24,
-    justifyContent: 'center',
-    alignItems: 'center',
   },
   logo: {
     width: 300,

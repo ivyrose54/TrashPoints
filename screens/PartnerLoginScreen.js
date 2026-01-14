@@ -7,8 +7,12 @@ import {
   TouchableOpacity,
   Image,
   Alert,
+  KeyboardAvoidingView,
+  ScrollView,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function PartnerLoginScreen({ navigation }) {
   const [email, setEmail] = useState('');
@@ -22,56 +26,87 @@ export default function PartnerLoginScreen({ navigation }) {
 
     if (email === partnerEmail && password === partnerPassword) {
       Alert.alert('Success', 'Welcome, Partner!');
-      navigation.replace("PartnerMain"); // 👈 navigate to partner UI
+      navigation.replace('PartnerMain');
     } else {
       Alert.alert('Login Failed', 'Invalid partner credentials.');
     }
   };
 
   return (
-    <View style={styles.container}>
-      <Image source={require('../assets/logo.png')} style={styles.logo} />
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#fff' }}>
+      <KeyboardAvoidingView
+        style={{ flex: 1, backgroundColor: '#fff' }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView
+          style={{ flex: 1, backgroundColor: '#fff' }}
+          contentContainerStyle={{
+            flexGrow: 1,
+            justifyContent: 'center',
+            alignItems: 'center',
+            paddingBottom: 50,
+          }}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.container}>
 
-      <TextInput
-        placeholder="Partner Email"
-        style={styles.input}
-        value={email}
-        onChangeText={setEmail}
-        keyboardType="email-address"
-        autoCapitalize="none"
-      />
+            <Image source={require('../assets/logo.png')} style={styles.logo} />
 
-      <View style={styles.passwordContainer}>
-        <TextInput
-          placeholder="Password"
-          style={styles.passwordInput}
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry={!showPassword}
-        />
-        <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-          <Ionicons name={showPassword ? 'eye-off' : 'eye'} size={20} color="#888" />
-        </TouchableOpacity>
-      </View>
+            {/* Email */}
+            <TextInput
+              placeholder="Partner Email"
+              style={styles.input}
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+            />
 
-      <TouchableOpacity style={styles.loginButton} onPress={handlePartnerLogin}>
-        <Text style={styles.loginText}>Login</Text>
-      </TouchableOpacity>
+            {/* Password with eye toggle */}
+            <View style={styles.passwordContainer}>
+              <TextInput
+                placeholder="Password"
+                style={styles.passwordInput}
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry={!showPassword}
+              />
 
-      <TouchableOpacity style={{ marginTop: 20 }} onPress={() => navigation.goBack()}>
-        <Text style={styles.backText}>← Back to User Login</Text>
-      </TouchableOpacity>
-    </View>
+              <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+                <Ionicons
+                  name={showPassword ? 'eye-off' : 'eye'}
+                  size={20}
+                  color="#888"
+                />
+              </TouchableOpacity>
+            </View>
+
+            {/* Login button */}
+            <TouchableOpacity style={styles.loginButton} onPress={handlePartnerLogin}>
+              <Text style={styles.loginText}>Login</Text>
+            </TouchableOpacity>
+
+            {/* Back link */}
+            <TouchableOpacity
+              style={{ marginTop: 20 }}
+              onPress={() => navigation.goBack()}
+            >
+              <Text style={styles.backText}>← Back to User Login</Text>
+            </TouchableOpacity>
+
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    padding: 24,
-    justifyContent: 'center',
+    width: '100%',
     alignItems: 'center',
+    padding: 24,
+    backgroundColor: '#fff',
   },
   logo: {
     width: 300,
@@ -94,7 +129,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 12,
     alignItems: 'center',
-    marginBottom: 10,
+    marginBottom: 15,
   },
   passwordInput: {
     flex: 1,

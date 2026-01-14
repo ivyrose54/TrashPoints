@@ -37,6 +37,7 @@ export default function RewardsScreen() {
   const [points, setPoints] = useState(null);
   const [userId, setUserId] = useState(null);
   const [orgCode, setOrgCode] = useState(null);
+  const [stockData, setStockData] = useState({}); // { '1': 'In Stock', '2': 'Out of Stock' }
 
   const fetchUserPoints = async () => {
     const { data: userData, error: userError } = await supabase.auth.getUser();
@@ -63,29 +64,63 @@ export default function RewardsScreen() {
     if (userPoints) setPoints(userPoints.points);
   };
 
+  const fetchStock = async () => {
+    const { data, error } = await supabase
+      .from("reward_stock")
+      .select("id, status");
+
+    if (error) {
+      console.log("Error fetching stock:", error.message);
+      return;
+    }
+
+    const map = {};
+    data?.forEach((row) => {
+      map[String(row.id)] = row.status || "In Stock";
+    });
+    setStockData(map);
+  };
+
   useEffect(() => {
     fetchUserPoints();
+    fetchStock();
   }, []);
 
-  const renderItem = ({ item }) => (
-    <View style={styles.itemContainer}>
-      <Image source={item.image} style={styles.image} />
-      <TouchableOpacity
-        style={styles.redeemButton}
-        onPress={() =>
-          navigation.navigate('RewardDetail', {
-            reward: item,
-            userPoints: points,
-            userId,
-            orgCode,
-            onRedeemSuccess: (newPoints) => setPoints(newPoints),
-          })
-        }
-      >
-        <Text style={styles.redeemText}>REDEEM</Text>
-      </TouchableOpacity>
-    </View>
-  );
+  const renderItem = ({ item }) => {
+    const status = stockData[item.id] || "In Stock";
+    const isOut = status === "Out of Stock";
+
+    return (
+      <View style={styles.itemContainer}>
+        <Image source={item.image} style={styles.image} />
+        <TouchableOpacity
+          disabled={isOut}
+          style={[
+            styles.redeemButton,
+            isOut && { backgroundColor: "gray", opacity: 0.4 },
+          ]}
+          onPress={() =>
+            navigation.navigate('RewardDetail', {
+              reward: item,
+              userPoints: points,
+              userId,
+              orgCode,
+              onRedeemSuccess: (newPoints) => setPoints(newPoints),
+            })
+          }
+        >
+          <Text
+            style={[
+              styles.redeemText,
+              isOut && { color: "white" },
+            ]}
+          >
+            {isOut ? "OUT OF STOCK" : "REDEEM"}
+          </Text>
+        </TouchableOpacity>
+      </View>
+    );
+  };
 
   return (
     <View style={styles.container}>
@@ -132,7 +167,7 @@ const styles = StyleSheet.create({
     width: itemSize,
     height: itemSize,
     overflow: 'hidden',
-    elevation: Platform.OS === 'android' ? 4 : 0, // ✅ Android shadow
+    elevation: Platform.OS === 'android' ? 4 : 0,
   },
   image: {
     width: '100%',

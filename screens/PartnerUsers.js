@@ -18,6 +18,7 @@ export default function PartnerUsers() {
   }, []);
 
   const fetchUsers = async () => {
+    // 1️⃣ GET USERS (QR CODE + POINTS)
     const { data, error } = await supabase
       .from("users")
       .select("user_id, points");
@@ -27,12 +28,25 @@ export default function PartnerUsers() {
       return;
     }
 
-    // 👇 Just show user_id until profiles/emails are hooked up
-    const mapped = data.map((u) => ({
-      id: u.user_id,
-      name: u.user_id, // fallback display
-      points: u.points ?? 0,
-    }));
+    // 2️⃣ GET PROFILES (QR CODE + FULL NAME)
+    const { data: profiles, error: profileError } = await supabase
+      .from("profiles")
+      .select("org_code, full_name");
+
+    if (profileError) {
+      console.error("Error fetching profiles:", profileError.message);
+      return;
+    }
+
+    // 3️⃣ MATCH users.user_id === profiles.org_code
+    const mapped = data.map((u) => {
+      const p = profiles.find((x) => x.org_code === u.user_id);
+      return {
+        id: u.user_id,                 // QR CODE
+        name: p?.full_name ?? "Unknown User",
+        points: u.points ?? 0,
+      };
+    });
 
     setUsers(mapped);
   };
@@ -83,6 +97,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#1C5A37",
+    paddingTop: 30,
     padding: 16,
   },
   title: {

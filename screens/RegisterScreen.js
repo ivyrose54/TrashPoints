@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
   registerText: {
     color: 'white',
     fontWeight: 'bold',
-    fontSize: 16,
+    fontSize: 16, 
   },
   loginLink: {
     fontSize: 13,
